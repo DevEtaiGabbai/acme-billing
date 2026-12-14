@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Invoice } from "@/data/invoices";
-import { displayStatus, filterInvoices, summarize } from "./invoices";
+import { daysOverdue, displayStatus, filterInvoices, summarize } from "./invoices";
 
 const now = new Date("2026-12-10T12:00:00Z");
 
@@ -38,6 +38,26 @@ describe("displayStatus", () => {
   });
 });
 
+describe("daysOverdue", () => {
+  it("counts UTC calendar days after the due date", () => {
+    expect(daysOverdue(invoice({ dueAt: "2026-12-09" }), new Date("2026-12-10T00:00:01Z"))).toBe(1);
+    expect(daysOverdue(invoice({ dueAt: "2026-11-30" }), now)).toBe(10);
+    expect(daysOverdue(invoice({ dueAt: "2024-02-28" }), new Date("2024-03-01T23:59:59Z"))).toBe(2);
+  });
+
+  it("is blank for invoices not displayed as overdue", () => {
+    expect(daysOverdue(invoice({ dueAt: "2026-12-10" }), now)).toBeNull();
+    expect(daysOverdue(invoice({ dueAt: "2026-12-20" }), now)).toBeNull();
+    expect(daysOverdue(invoice({ status: "paid", paidAt: "2026-11-28" }), now)).toBeNull();
+    expect(daysOverdue(invoice({ status: "draft" }), now)).toBeNull();
+    expect(daysOverdue(invoice({ status: "void" }), now)).toBeNull();
+  });
+
+  it("follows the existing display status for late payments", () => {
+    expect(daysOverdue(invoice({ status: "paid", paidAt: "2026-12-02" }), now)).toBe(9);
+  });
+});
+
 describe("filterInvoices", () => {
   it("filters by status and currency", () => {
     const list = [
@@ -47,6 +67,20 @@ describe("filterInvoices", () => {
     ];
     expect(filterInvoices(list, { status: "open" }, now).map((i) => i.id)).toEqual(["a", "c"]);
     expect(filterInvoices(list, { status: "open", currency: "EUR" }, now).map((i) => i.id)).toEqual(["c"]);
+  });
+
+  it("sorts the overdue tab by days overdue, preserving ties and other tab ordering", () => {
+    const list = [
+      invoice({ id: "recent", dueAt: "2026-12-09" }),
+      invoice({ id: "old", dueAt: "2026-11-01" }),
+      invoice({ id: "old-eur", dueAt: "2026-11-01", currency: "EUR" }),
+      invoice({ id: "open", dueAt: "2026-12-10" }),
+      invoice({ id: "middle", dueAt: "2026-12-01" }),
+    ];
+    expect(filterInvoices(list, { status: "overdue" }, now).map((i) => i.id)).toEqual(["old", "old-eur", "middle", "recent"]);
+    expect(filterInvoices(list, { status: "overdue", currency: "USD" }, now).map((i) => i.id)).toEqual(["old", "middle", "recent"]);
+    expect(filterInvoices(list, { status: "all" }, now).map((i) => i.id)).toEqual(["recent", "old", "old-eur", "open", "middle"]);
+    expect(list.map((i) => i.id)).toEqual(["recent", "old", "old-eur", "open", "middle"]);
   });
 });
 

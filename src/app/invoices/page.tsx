@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { customersById } from "@/data/customers";
 import { invoices } from "@/data/invoices";
 import { formatDate } from "@/lib/dates";
-import { countByStatus, displayStatus, filterInvoices, summarize, totalOf } from "@/lib/invoices";
+import { countByStatus, daysOverdue, displayStatus, filterInvoices, summarize, totalOf } from "@/lib/invoices";
 import { formatMoney, formatUSD } from "@/lib/money";
 
 export default async function InvoicesPage({
@@ -31,7 +31,7 @@ export default async function InvoicesPage({
 
         <InvoiceFilters status={status} currency={currency} counts={countByStatus(inCurrency, now)} />
 
-        <div className="overflow-hidden rounded-xl border border-zinc-200">
+        <div className="overflow-x-auto rounded-xl border border-zinc-200">
           <table className="w-full whitespace-nowrap text-left text-[13px]">
             <thead className="bg-zinc-50 text-[12px] text-zinc-500">
               <tr>
@@ -39,6 +39,7 @@ export default async function InvoicesPage({
                 <th className="px-4 py-2.5 font-medium">Customer</th>
                 <th className="px-4 py-2.5 font-medium">Issued</th>
                 <th className="px-4 py-2.5 font-medium">Due</th>
+                <th className="px-4 py-2.5 text-right font-medium">Days overdue</th>
                 <th className="px-4 py-2.5 text-right font-medium">Amount</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
               </tr>
@@ -54,6 +55,7 @@ export default async function InvoicesPage({
                   <td className="px-4 py-2.5 text-zinc-700">{customersById[invoice.customerId]?.name}</td>
                   <td className="px-4 py-2.5 text-zinc-500 tabular-nums">{formatDate(invoice.issuedAt)}</td>
                   <td className="px-4 py-2.5 text-zinc-500 tabular-nums">{formatDate(invoice.dueAt)}</td>
+                  <td className="px-4 py-2.5 text-right text-zinc-500 tabular-nums">{daysOverdue(invoice, now)}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums">{formatMoney(totalOf(invoice), invoice.currency)}</td>
                   <td className="px-4 py-2.5">
                     <StatusBadge status={displayStatus(invoice, now)} />
