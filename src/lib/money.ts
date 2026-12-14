@@ -2,6 +2,13 @@ export type Currency = "USD" | "EUR" | "GBP" | "KWD";
 
 export const CURRENCIES: Currency[] = ["USD", "EUR", "GBP", "KWD"];
 
+const MINOR_UNIT_DIGITS: Record<Currency, number> = {
+  USD: 2,
+  EUR: 2,
+  GBP: 2,
+  KWD: 3,
+};
+
 /** Approximate rates for the dashboard's USD totals. Updated by hand. */
 const USD_PER_UNIT: Record<Currency, number> = {
   USD: 1,
@@ -22,15 +29,16 @@ export type Totals = {
   total: number;
 };
 
-/** Rounds an amount to cents. */
-export function roundMoney(amount: number): number {
-  return Math.round(amount * 100) / 100;
+/** Rounds an amount to the currency's minor unit. */
+export function roundMoney(amount: number, currency: Currency): number {
+  const scale = 10 ** MINOR_UNIT_DIGITS[currency];
+  return Math.round(amount * scale) / scale;
 }
 
-export function invoiceTotals(lines: LineItem[], taxRate: number): Totals {
-  const subtotal = roundMoney(lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0));
-  const tax = roundMoney(subtotal * taxRate);
-  return { subtotal, tax, total: roundMoney(subtotal + tax) };
+export function invoiceTotals(lines: LineItem[], taxRate: number, currency: Currency): Totals {
+  const subtotal = roundMoney(lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0), currency);
+  const tax = roundMoney(subtotal * taxRate, currency);
+  return { subtotal, tax, total: roundMoney(subtotal + tax, currency) };
 }
 
 export function formatMoney(amount: number, currency: Currency): string {

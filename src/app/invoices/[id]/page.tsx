@@ -13,7 +13,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   if (!invoice) notFound();
 
   const customer = customersById[invoice.customerId];
-  const totals = invoiceTotals(invoice.lines, invoice.taxRate);
+  const totals = invoiceTotals(invoice.lines, invoice.taxRate, invoice.currency);
   const money = (amount: number) => formatMoney(amount, invoice.currency);
 
   return (
@@ -61,7 +61,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               <td className="py-2.5">{line.description}</td>
               <td className="py-2.5 text-right tabular-nums">{line.quantity}</td>
               <td className="py-2.5 text-right tabular-nums">{money(line.unitPrice)}</td>
-              <td className="py-2.5 text-right tabular-nums">{money(roundMoney(line.quantity * line.unitPrice))}</td>
+              <td className="py-2.5 text-right tabular-nums">{money(roundMoney(line.quantity * line.unitPrice, invoice.currency))}</td>
             </tr>
           ))}
         </tbody>

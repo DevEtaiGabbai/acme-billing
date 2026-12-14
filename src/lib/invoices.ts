@@ -15,7 +15,7 @@ export function displayStatus(invoice: Invoice, now: Date): DisplayStatus {
 }
 
 export function totalOf(invoice: Invoice): number {
-  return invoiceTotals(invoice.lines, invoice.taxRate).total;
+  return invoiceTotals(invoice.lines, invoice.taxRate, invoice.currency).total;
 }
 
 export type InvoiceFilter = {
