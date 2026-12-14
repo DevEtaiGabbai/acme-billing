@@ -8,7 +8,7 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="flex items-end justify-between gap-6 border-b border-zinc-200 px-8 pb-5 pt-7">
+    <header className="flex items-end justify-between gap-6 border-b border-zinc-200 px-4 pb-5 pt-7 md:px-8">
       <div>
         <h1 className="text-[22px] font-semibold tracking-tight">{title}</h1>
         {description ? <p className="mt-1 text-[13px] text-zinc-500">{description}</p> : null}

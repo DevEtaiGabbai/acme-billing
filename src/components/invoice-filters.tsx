@@ -31,8 +31,8 @@ export function InvoiceFilters({
   }
 
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-1">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-zinc-100 p-1">
         {TABS.map(([value, label]) => (
           <button
             key={value}
