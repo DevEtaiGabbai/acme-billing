@@ -31,6 +31,36 @@ export function filterInvoices(invoices: Invoice[], filter: InvoiceFilter, now: 
   });
 }
 
+export type InvoiceSortColumn = "issued" | "due" | "amount";
+export type InvoiceSort = { column: InvoiceSortColumn; direction: "asc" | "desc" };
+
+/** Invalid or missing sort columns leave the original invoice order unchanged. */
+export function parseInvoiceSort(column: string | null, direction: string | null): InvoiceSort | null {
+  if (column !== "issued" && column !== "due" && column !== "amount") return null;
+  return { column, direction: direction === "desc" ? "desc" : "asc" };
+}
+
+export function sortInvoices(invoices: Invoice[], sort: InvoiceSort | null): Invoice[] {
+  if (!sort) return [...invoices];
+  const direction = sort.direction === "asc" ? 1 : -1;
+  return [...invoices].sort((a, b) => {
+    if (sort.column === "amount") {
+      return direction * (toUSD(totalOf(a), a.currency) - toUSD(totalOf(b), b.currency));
+    }
+    const aDate = sort.column === "issued" ? a.issuedAt : a.dueAt;
+    const bDate = sort.column === "issued" ? b.issuedAt : b.dueAt;
+    return direction * (aDate < bDate ? -1 : aDate > bDate ? 1 : 0);
+  });
+}
+
+export function invoiceSortHref(query: string, column: InvoiceSortColumn): string {
+  const params = new URLSearchParams(query);
+  const current = parseInvoiceSort(params.get("sort"), params.get("direction"));
+  params.set("sort", column);
+  params.set("direction", current?.column === column && current.direction === "asc" ? "desc" : "asc");
+  return `/invoices?${params.toString()}`;
+}
+
 export function countByStatus(invoices: Invoice[], now: Date): Record<string, number> {
   const counts: Record<string, number> = { all: invoices.length };
   for (const invoice of invoices) {

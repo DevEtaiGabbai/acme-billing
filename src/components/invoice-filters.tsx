@@ -15,19 +15,23 @@ export function InvoiceFilters({
   status,
   currency,
   counts,
+  query,
 }: {
   status: string;
   currency: string;
   counts: Record<string, number>;
+  query: string;
 }) {
   const router = useRouter();
 
   function go(next: { status: string; currency: string }) {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(query);
     if (next.status !== "all") params.set("status", next.status);
+    else params.delete("status");
     if (next.currency !== "all") params.set("currency", next.currency);
-    const query = params.toString();
-    router.replace(query ? `/invoices?${query}` : "/invoices");
+    else params.delete("currency");
+    const nextQuery = params.toString();
+    router.replace(nextQuery ? `/invoices?${nextQuery}` : "/invoices");
   }
 
   return (
