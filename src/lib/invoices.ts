@@ -21,12 +21,14 @@ export function totalOf(invoice: Invoice): number {
 export type InvoiceFilter = {
   status?: string;
   currency?: string;
+  customer?: string;
 };
 
 export function filterInvoices(invoices: Invoice[], filter: InvoiceFilter, now: Date): Invoice[] {
   return invoices.filter((invoice) => {
     if (filter.currency && filter.currency !== "all" && invoice.currency !== filter.currency) return false;
     if (filter.status && filter.status !== "all" && displayStatus(invoice, now) !== filter.status) return false;
+    if (filter.customer && filter.customer !== "all" && invoice.customerId !== filter.customer) return false;
     return true;
   });
 }
@@ -91,10 +93,27 @@ export function revenueByMonth(invoices: Invoice[], now: Date, months = 6): Mont
   }
   for (const invoice of invoices) {
     if (invoice.status !== "paid" || !invoice.paidAt) continue;
+    if (invoice.paidAt > toISODate(now)) continue;
     const row = result.find((r) => r.month === invoice.paidAt!.slice(0, 7));
     if (row) row.usd += toUSD(totalOf(invoice), invoice.currency);
   }
   return result;
+}
+
+export type CustomerRevenue = { customerId: string; usd: number };
+
+/** Paid revenue in the same six calendar months shown by revenueByMonth. */
+export function revenueByCustomer(invoices: Invoice[], now: Date): CustomerRevenue[] {
+  const start = toISODate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)));
+  const end = toISODate(now);
+  const totals = new Map<string, number>();
+  for (const invoice of invoices) {
+    if (invoice.status !== "paid" || !invoice.paidAt || invoice.paidAt < start || invoice.paidAt > end) continue;
+    totals.set(invoice.customerId, (totals.get(invoice.customerId) ?? 0) + toUSD(totalOf(invoice), invoice.currency));
+  }
+  return [...totals].map(([customerId, usd]) => ({ customerId, usd }))
+    .sort((a, b) => b.usd - a.usd || a.customerId.localeCompare(b.customerId))
+    .slice(0, 8);
 }
 
 export type CurrencyTotals = { currency: Currency; invoiced: number; paid: number; outstanding: number };
