@@ -1,5 +1,5 @@
 import type { Invoice } from "@/data/invoices";
-import { addDays, formatMonth, toISODate } from "./dates";
+import { addDays, daysBetween, formatMonth, toISODate } from "./dates";
 import { invoiceTotals, toUSD, type Currency } from "./money";
 
 export type DisplayStatus = "draft" | "open" | "overdue" | "paid" | "void";
@@ -14,6 +14,13 @@ export function displayStatus(invoice: Invoice, now: Date): DisplayStatus {
   return invoice.status === "paid" ? "paid" : "open";
 }
 
+/** Whole UTC calendar days since the due date, only for invoices shown as overdue. */
+export function daysOverdue(invoice: Invoice, now: Date): number | null {
+  return displayStatus(invoice, now) === "overdue"
+    ? daysBetween(invoice.dueAt, toISODate(now))
+    : null;
+}
+
 export function totalOf(invoice: Invoice): number {
   return invoiceTotals(invoice.lines, invoice.taxRate).total;
 }
@@ -24,11 +31,15 @@ export type InvoiceFilter = {
 };
 
 export function filterInvoices(invoices: Invoice[], filter: InvoiceFilter, now: Date): Invoice[] {
-  return invoices.filter((invoice) => {
+  const filtered = invoices.filter((invoice) => {
     if (filter.currency && filter.currency !== "all" && invoice.currency !== filter.currency) return false;
     if (filter.status && filter.status !== "all" && displayStatus(invoice, now) !== filter.status) return false;
     return true;
   });
+  if (filter.status === "overdue") {
+    filtered.sort((a, b) => daysOverdue(b, now)! - daysOverdue(a, now)!);
+  }
+  return filtered;
 }
 
 export function countByStatus(invoices: Invoice[], now: Date): Record<string, number> {
