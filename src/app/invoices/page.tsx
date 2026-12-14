@@ -5,19 +5,29 @@ import { StatusBadge } from "@/components/status-badge";
 import { customersById } from "@/data/customers";
 import { invoices } from "@/data/invoices";
 import { formatDate } from "@/lib/dates";
-import { countByStatus, displayStatus, filterInvoices, summarize, totalOf } from "@/lib/invoices";
+import { countByStatus, displayStatus, filterInvoices, paginateInvoices, summarize, totalOf } from "@/lib/invoices";
 import { formatMoney, formatUSD } from "@/lib/money";
 
 export default async function InvoicesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; currency?: string }>;
+  searchParams: Promise<{ status?: string; currency?: string; page?: string | string[] }>;
 }) {
-  const { status = "all", currency = "all" } = await searchParams;
+  const { status = "all", currency = "all", page: requestedPage } = await searchParams;
   const now = new Date();
   const summary = summarize(invoices, now);
   const inCurrency = filterInvoices(invoices, { currency }, now);
-  const rows = filterInvoices(inCurrency, { status }, now);
+  const filtered = filterInvoices(inCurrency, { status }, now);
+  const { rows, page, lastPage, total, start, end } = paginateInvoices(filtered, requestedPage);
+
+  function pageHref(nextPage: number) {
+    const params = new URLSearchParams();
+    if (status !== "all") params.set("status", status);
+    if (currency !== "all") params.set("currency", currency);
+    if (nextPage > 1) params.set("page", String(nextPage));
+    const query = params.toString();
+    return query ? `/invoices?${query}` : "/invoices";
+  }
 
   return (
     <>
@@ -62,7 +72,22 @@ export default async function InvoicesPage({
               ))}
             </tbody>
           </table>
-          {rows.length === 0 ? <p className="px-4 py-10 text-center text-[13px] text-zinc-500">No invoices match these filters.</p> : null}
+          {total === 0 ? <p className="px-4 py-10 text-center text-[13px] text-zinc-500">No invoices match these filters.</p> : null}
+          <nav aria-label="Invoice pagination" className="flex items-center justify-between gap-4 border-t border-zinc-200 px-4 py-3 text-[13px]">
+            <p className="text-zinc-500 tabular-nums">{start}–{end} of {total}</p>
+            <div className="flex items-center gap-2">
+              {page > 1 ? (
+                <Link href={pageHref(page - 1)} className="rounded-md border border-zinc-200 px-3 py-1.5 text-zinc-700 hover:bg-zinc-50">Previous</Link>
+              ) : (
+                <span aria-disabled="true" className="rounded-md border border-zinc-200 px-3 py-1.5 text-zinc-400">Previous</span>
+              )}
+              {page < lastPage ? (
+                <Link href={pageHref(page + 1)} className="rounded-md border border-zinc-200 px-3 py-1.5 text-zinc-700 hover:bg-zinc-50">Next</Link>
+              ) : (
+                <span aria-disabled="true" className="rounded-md border border-zinc-200 px-3 py-1.5 text-zinc-400">Next</span>
+              )}
+            </div>
+          </nav>
         </div>
       </div>
     </>

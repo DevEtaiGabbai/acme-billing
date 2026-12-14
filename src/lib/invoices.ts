@@ -31,6 +31,28 @@ export function filterInvoices(invoices: Invoice[], filter: InvoiceFilter, now: 
   });
 }
 
+export const INVOICES_PER_PAGE = 25;
+
+/** Paginate filtered invoices, falling back to a valid page for malformed or stale URLs. */
+export function paginateInvoices(invoices: Invoice[], requestedPage?: string | string[]) {
+  const total = invoices.length;
+  const lastPage = Math.max(1, Math.ceil(total / INVOICES_PER_PAGE));
+  const parsedPage = typeof requestedPage === "string" && /^[1-9]\d*$/.test(requestedPage)
+    ? Number(requestedPage)
+    : 1;
+  const page = Number.isSafeInteger(parsedPage) ? Math.min(parsedPage, lastPage) : 1;
+  const offset = (page - 1) * INVOICES_PER_PAGE;
+
+  return {
+    page,
+    lastPage,
+    total,
+    start: total === 0 ? 0 : offset + 1,
+    end: Math.min(offset + INVOICES_PER_PAGE, total),
+    rows: invoices.slice(offset, offset + INVOICES_PER_PAGE),
+  };
+}
+
 export function countByStatus(invoices: Invoice[], now: Date): Record<string, number> {
   const counts: Record<string, number> = { all: invoices.length };
   for (const invoice of invoices) {
