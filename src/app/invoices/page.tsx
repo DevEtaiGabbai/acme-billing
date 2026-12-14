@@ -5,19 +5,39 @@ import { StatusBadge } from "@/components/status-badge";
 import { customersById } from "@/data/customers";
 import { invoices } from "@/data/invoices";
 import { formatDate } from "@/lib/dates";
-import { countByStatus, displayStatus, filterInvoices, summarize, totalOf } from "@/lib/invoices";
+import { countByStatus, displayStatus, filterInvoices, invoiceSortHref, parseInvoiceSort, sortInvoices, summarize, totalOf, type InvoiceSortColumn } from "@/lib/invoices";
 import { formatMoney, formatUSD } from "@/lib/money";
 
 export default async function InvoicesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; currency?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { status = "all", currency = "all" } = await searchParams;
+  const search = await searchParams;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search)) {
+    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) params.append(key, item);
+  }
+  const status = params.get("status") ?? "all";
+  const currency = params.get("currency") ?? "all";
+  const sort = parseInvoiceSort(params.get("sort"), params.get("direction"));
+  const query = params.toString();
   const now = new Date();
   const summary = summarize(invoices, now);
   const inCurrency = filterInvoices(invoices, { currency }, now);
-  const rows = filterInvoices(inCurrency, { status }, now);
+  const rows = sortInvoices(filterInvoices(inCurrency, { status }, now), sort);
+
+  function sortHeader(column: InvoiceSortColumn, label: string, right = false) {
+    const active = sort?.column === column;
+    return (
+      <th scope="col" aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : undefined} className={`px-4 py-2.5 font-medium ${right ? "text-right" : ""}`}>
+        <Link href={invoiceSortHref(query, column)} className="inline-flex items-center gap-1 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2" title={column === "amount" ? "Sort by USD value" : undefined}>
+          {label}<span aria-hidden="true">{active ? (sort.direction === "asc" ? "↑" : "↓") : "↕"}</span>
+          {column === "amount" ? <span className="sr-only"> (sort by USD value)</span> : null}
+        </Link>
+      </th>
+    );
+  }
 
   return (
     <>
@@ -29,7 +49,7 @@ export default async function InvoicesPage({
           <Kpi label="Paid, last 30 days" value={formatUSD(summary.paidLast30USD)} detail={`${summary.paidLast30Count} invoices`} />
         </div>
 
-        <InvoiceFilters status={status} currency={currency} counts={countByStatus(inCurrency, now)} />
+        <InvoiceFilters status={status} currency={currency} counts={countByStatus(inCurrency, now)} query={query} />
 
         <div className="overflow-hidden rounded-xl border border-zinc-200">
           <table className="w-full whitespace-nowrap text-left text-[13px]">
@@ -37,9 +57,9 @@ export default async function InvoicesPage({
               <tr>
                 <th className="px-4 py-2.5 font-medium">Invoice</th>
                 <th className="px-4 py-2.5 font-medium">Customer</th>
-                <th className="px-4 py-2.5 font-medium">Issued</th>
-                <th className="px-4 py-2.5 font-medium">Due</th>
-                <th className="px-4 py-2.5 text-right font-medium">Amount</th>
+                {sortHeader("issued", "Issued")}
+                {sortHeader("due", "Due")}
+                {sortHeader("amount", "Amount", true)}
                 <th className="px-4 py-2.5 font-medium">Status</th>
               </tr>
             </thead>
