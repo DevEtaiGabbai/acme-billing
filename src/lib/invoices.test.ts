@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Invoice } from "@/data/invoices";
-import { displayStatus, filterInvoices, summarize } from "./invoices";
+import { displayStatus, filterInvoices, paginateInvoices, summarize } from "./invoices";
 
 const now = new Date("2026-12-10T12:00:00Z");
 
@@ -47,6 +47,30 @@ describe("filterInvoices", () => {
     ];
     expect(filterInvoices(list, { status: "open" }, now).map((i) => i.id)).toEqual(["a", "c"]);
     expect(filterInvoices(list, { status: "open", currency: "EUR" }, now).map((i) => i.id)).toEqual(["c"]);
+  });
+});
+
+describe("paginateInvoices", () => {
+  const list = Array.from({ length: 56 }, (_, index) => invoice({ id: String(index) }));
+
+  it("returns consecutive pages and the correct ranges", () => {
+    expect(paginateInvoices(list)).toMatchObject({ page: 1, lastPage: 3, total: 56, start: 1, end: 25, rows: list.slice(0, 25) });
+    expect(paginateInvoices(list, "2")).toMatchObject({ page: 2, start: 26, end: 50, rows: list.slice(25, 50) });
+    expect(paginateInvoices(list, "3")).toMatchObject({ page: 3, start: 51, end: 56, rows: list.slice(50) });
+  });
+
+  it("handles empty results, invalid pages, and pages beyond the end", () => {
+    expect(paginateInvoices([], "2")).toMatchObject({ page: 1, lastPage: 1, start: 0, end: 0, total: 0, rows: [] });
+    for (const value of ["0", "-1", "1.5", "2x", "", "999999999999999999999", ["2", "3"]]) {
+      expect(paginateInvoices(list, value).page).toBe(1);
+    }
+    expect(paginateInvoices(list, "4").page).toBe(3);
+  });
+
+  it("paginates the filtered results rather than the whole list", () => {
+    const mixed = list.map((item, index) => ({ ...item, currency: index < 30 ? "EUR" as const : "USD" as const }));
+    const filtered = filterInvoices(mixed, { currency: "EUR" }, now);
+    expect(paginateInvoices(filtered, "2")).toMatchObject({ total: 30, start: 26, end: 30, rows: filtered.slice(25) });
   });
 });
 
