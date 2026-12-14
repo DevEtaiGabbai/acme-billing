@@ -8,10 +8,9 @@ export const STATUS_FILTERS: DisplayStatus[] = ["open", "overdue", "paid", "draf
 
 /** What the dashboard shows for an invoice today. */
 export function displayStatus(invoice: Invoice, now: Date): DisplayStatus {
-  if (invoice.status === "draft" || invoice.status === "void") return invoice.status;
-  if (invoice.status === "paid" && invoice.paidAt && invoice.paidAt <= invoice.dueAt) return "paid";
+  if (invoice.status === "draft" || invoice.status === "void" || invoice.status === "paid") return invoice.status;
   if (invoice.dueAt < toISODate(now)) return "overdue";
-  return invoice.status === "paid" ? "paid" : "open";
+  return "open";
 }
 
 export function totalOf(invoice: Invoice): number {
