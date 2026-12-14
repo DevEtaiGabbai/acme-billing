@@ -13,7 +13,7 @@ const NAV = [
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50 px-3 py-4">
+    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50 px-3 py-4 print:hidden">
       <div className="mb-6 flex items-center gap-2 px-2">
         <div className="grid size-7 place-items-center rounded-md bg-zinc-900 text-[13px] font-semibold text-white">A</div>
         <span className="text-[14px] font-semibold tracking-tight">Acme Billing</span>

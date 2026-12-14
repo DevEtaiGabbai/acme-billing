@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable}>
       <body className="bg-white font-sans text-zinc-900 antialiased">
-        <div className="flex min-h-screen">
+        <div className="flex min-h-screen print:block print:min-h-0">
           <Sidebar />
           <main className="min-w-0 flex-1">{children}</main>
         </div>

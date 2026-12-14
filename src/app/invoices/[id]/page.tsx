@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/status-badge";
+import { InvoicePrintControls, InvoicePrintCompany } from "@/components/invoice-print";
 import { customersById } from "@/data/customers";
 import { findInvoice } from "@/data/invoices";
 import { formatDate } from "@/lib/dates";
@@ -17,10 +18,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const money = (amount: number) => formatMoney(amount, invoice.currency);
 
   return (
-    <div className="mx-auto max-w-3xl px-8 py-7">
-      <Link href="/invoices" className="text-[13px] text-zinc-500 hover:text-zinc-900">
-        Invoices
-      </Link>
+    <div className="invoice-document mx-auto max-w-3xl px-8 py-7 print:max-w-none print:p-0">
+      <div className="flex items-center justify-between gap-4 print:hidden">
+        <Link href="/invoices" className="text-[13px] text-zinc-500 hover:text-zinc-900">
+          Invoices
+        </Link>
+        <InvoicePrintControls />
+      </div>
+      <InvoicePrintCompany />
       <div className="mt-2 flex items-center gap-3">
         <h1 className="text-[22px] font-semibold tracking-tight">{invoice.number}</h1>
         <StatusBadge status={displayStatus(invoice, new Date())} />

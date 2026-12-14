@@ -3,24 +3,14 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { CURRENCIES } from "@/lib/money";
-
-type Settings = {
-  company: string;
-  currency: string;
-  prefix: string;
-  terms: string;
-};
-
-const DEFAULTS: Settings = { company: "Acme Inc.", currency: "USD", prefix: "INV-", terms: "30" };
-const KEY = "acme-billing:settings";
+import { DEFAULT_SETTINGS, loadSettings, SETTINGS_KEY, type Settings } from "@/lib/settings";
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState<Settings>(DEFAULTS);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem(KEY);
-    if (stored) setSettings({ ...DEFAULTS, ...JSON.parse(stored) });
+    setSettings(loadSettings());
   }, []);
 
   function update(key: keyof Settings, value: string) {
@@ -30,7 +20,7 @@ export default function SettingsPage() {
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     setSaved(true);
   }
 

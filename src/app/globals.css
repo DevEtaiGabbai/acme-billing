@@ -11,3 +11,14 @@
 body {
   font-feature-settings: "cv11", "ss01";
 }
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  .invoice-document tr {
+    break-inside: avoid;
+  }
+}
