@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { customersById } from "@/data/customers";
 import { invoices } from "@/data/invoices";
 import { formatDate } from "@/lib/dates";
+import { invoicesToCsv } from "@/lib/invoice-csv";
 import { countByStatus, displayStatus, filterInvoices, summarize, totalOf } from "@/lib/invoices";
 import { formatMoney, formatUSD } from "@/lib/money";
 
@@ -29,7 +30,7 @@ export default async function InvoicesPage({
           <Kpi label="Paid, last 30 days" value={formatUSD(summary.paidLast30USD)} detail={`${summary.paidLast30Count} invoices`} />
         </div>
 
-        <InvoiceFilters status={status} currency={currency} counts={countByStatus(inCurrency, now)} />
+        <InvoiceFilters status={status} currency={currency} counts={countByStatus(inCurrency, now)} csv={invoicesToCsv(rows, customersById, now)} />
 
         <div className="overflow-hidden rounded-xl border border-zinc-200">
           <table className="w-full whitespace-nowrap text-left text-[13px]">
