@@ -22,8 +22,8 @@ export default async function InvoicesPage({
   return (
     <>
       <PageHeader title="Invoices" description={`${invoices.length} invoices across ${new Set(invoices.map((i) => i.customerId)).size} customers`} />
-      <div className="space-y-6 px-8 py-6">
-        <div className="grid grid-cols-3 gap-4">
+      <div className="space-y-6 px-4 py-6 md:px-8">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Kpi label="Outstanding" value={formatUSD(summary.outstandingUSD)} detail={`${summary.openCount + summary.overdueCount} invoices, in USD`} />
           <Kpi label="Overdue" value={formatUSD(summary.overdueUSD)} detail={`${summary.overdueCount} invoices past their due date`} />
           <Kpi label="Paid, last 30 days" value={formatUSD(summary.paidLast30USD)} detail={`${summary.paidLast30Count} invoices`} />
@@ -31,7 +31,7 @@ export default async function InvoicesPage({
 
         <InvoiceFilters status={status} currency={currency} counts={countByStatus(inCurrency, now)} />
 
-        <div className="overflow-hidden rounded-xl border border-zinc-200">
+        <div className="overflow-x-auto rounded-xl border border-zinc-200" role="region" aria-label="Invoices table, scroll horizontally to see all columns" tabIndex={0}>
           <table className="w-full whitespace-nowrap text-left text-[13px]">
             <thead className="bg-zinc-50 text-[12px] text-zinc-500">
               <tr>
