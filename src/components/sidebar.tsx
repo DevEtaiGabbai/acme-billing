@@ -13,12 +13,12 @@ const NAV = [
 export function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-zinc-200 bg-zinc-50 px-3 py-4">
-      <div className="mb-6 flex items-center gap-2 px-2">
+    <aside className="flex shrink-0 flex-col border-b border-zinc-200 bg-zinc-50 px-3 py-4 md:sticky md:top-0 md:h-screen md:w-56 md:border-b-0 md:border-r">
+      <div className="mb-4 flex items-center gap-2 px-2 md:mb-6">
         <div className="grid size-7 place-items-center rounded-md bg-zinc-900 text-[13px] font-semibold text-white">A</div>
         <span className="text-[14px] font-semibold tracking-tight">Acme Billing</span>
       </div>
-      <nav className="flex flex-col gap-0.5">
+      <nav className="flex flex-wrap gap-0.5 md:flex-col">
         {NAV.map((item) => {
           const active = pathname.startsWith(item.href);
           return (
@@ -36,7 +36,7 @@ export function Sidebar() {
           );
         })}
       </nav>
-      <div className="mt-auto px-2 text-[12px] text-zinc-400">Acme Inc.</div>
+      <div className="mt-auto hidden px-2 text-[12px] text-zinc-400 md:block">Acme Inc.</div>
     </aside>
   );
 }
