@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Invoice } from "@/data/invoices";
-import { displayStatus, filterInvoices, summarize } from "./invoices";
+import { displayStatus, filterInvoices, revenueByMonth, summarize, totalOf, totalsByCurrency } from "./invoices";
 
 const now = new Date("2026-12-10T12:00:00Z");
 
@@ -56,5 +56,27 @@ describe("summarize", () => {
     expect(summary.outstandingUSD).toBe(4800);
     expect(summary.overdueUSD).toBe(2400);
     expect(summary.overdueCount).toBe(1);
+  });
+});
+
+describe("KWD invoice totals in reports", () => {
+  it("uses the fils-accurate total for invoice and report calculations", () => {
+    const kwd = invoice({
+      currency: "KWD",
+      lines: [{ description: "Freight", quantity: 1, unitPrice: 1363.375 }],
+    });
+    const paid = invoice({
+      ...kwd,
+      id: "paid",
+      status: "paid",
+      paidAt: "2026-11-28",
+    });
+
+    expect(totalOf(kwd)).toBe(1363.375);
+    expect(totalsByCurrency([kwd, paid], now)).toEqual([
+      { currency: "KWD", invoiced: 2726.75, paid: 1363.375, outstanding: 1363.375 },
+    ]);
+    expect(summarize([kwd], now).outstandingUSD).toBe(1363.375 * 3.25);
+    expect(revenueByMonth([paid], now, 2)[0].usd).toBe(1363.375 * 3.25);
   });
 });
